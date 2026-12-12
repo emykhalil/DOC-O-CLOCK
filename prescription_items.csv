@@ -1,0 +1,3 @@
+itemId,prescriptionId,medicationId,dosage,frequency,durationDays,instructions,quantity,dispensedQty
+ITEM-1,RX-501,MED-01,500mg,Every 8 hours,5,Take after meals,15,0
+ITEM-2,RX-502,MED-03,400mg,Twice daily,5,Avoid empty stomach,10,5

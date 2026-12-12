@@ -1,0 +1,4 @@
+id,name,category,stock,reorderLevel,unitPrice
+MED-01,Paracetamol 500mg,Analgesic,120,30,8.0
+MED-02,Amoxicillin 250mg,Antibiotic,50,25,24.0
+MED-03,Ibuprofen 400mg,NSAID,18,20,12.0

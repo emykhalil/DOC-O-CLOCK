@@ -1,0 +1,3 @@
+prescriptionId,consultationId,patientId,doctorId,createdAt,status
+RX-501,CON-201,P-1001,D-01,2026-11-20T10:15:00,PENDING
+RX-502,CON-202,P-1002,D-04,2026-11-20T11:00:00,PARTIAL

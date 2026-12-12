@@ -1,0 +1,2 @@
+invoiceId,patientId,appointmentId,createdDate,subtotal,discount,total,paidAmount,remainingBalance,status
+INV-2026-0148,P-1001,APT-101,2026-11-20,990.0,50.0,940.0,400.0,540.0,PARTIALLY_PAID

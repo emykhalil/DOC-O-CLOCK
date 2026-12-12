@@ -1,0 +1,7 @@
+id,role,fullName,username,passwordHash,active,departmentId,specialty,consultationFee,slotMinutes,workStart,workEnd
+STF-01,DOCTOR,Dr. Ahmed Mansour,amansour,hash_doc_1,true,DEPT-01,Cardiology,500.0,30,09:00,17:00
+STF-02,DOCTOR,Dr. Sara Kamel,skamel,hash_doc_2,true,DEPT-02,Neurology,400.0,20,10:00,16:00
+STF-03,RECEPTIONIST,Mona Samir,msamir,hash_rec_1,true,,,,,,
+STF-04,PHARMACIST,Kareem Adel,kadel,hash_pharm_1,true,,,,,,
+STF-05,ACCOUNTANT,Salma Hassan,shassan,hash_acc_1,true,,,,,,
+STF-06,ADMIN,Admin User,admin,hash_admin_1,true,,,,,,
