@@ -7,6 +7,7 @@ import java.util.List;
 public interface HospitalService {
 
     Staff login(String username, String password);
+
     void logout();
 
     Staff getCurrentUser();
