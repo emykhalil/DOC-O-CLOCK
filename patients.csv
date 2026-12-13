@@ -1,3 +1,3 @@
-patientId,fullName,phone,address,dateOfBirth,emergencyContact,status
-P-1001,Mona Hassan,01012345678,"Stanley, Alexandria",1992-05-14,Ahmed Hassan - 01001112222,ACTIVE
-P-1002,Omar Ali,01024567890,"Smouha, Alexandria",2005-08-22,Ali Mahmoud - 01003334444,ACTIVE
+patientId,fullName,phone,address,dateOfBirth,status
+P-1001,Mona Hassan,01012345678,"Stanley, Alexandria",1992-05-14,ACTIVE
+P-1002,Omar Ali,01024567890,"Smouha, Alexandria",2005-08-22,ACTIVE

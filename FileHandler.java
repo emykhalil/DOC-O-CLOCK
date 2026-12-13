@@ -287,7 +287,7 @@ public class FileHandler {
                 Files.createDirectories(path.getParent());
             }
             try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                writer.write("patientId,fullName,phone,address,dateOfBirth,emergencyContact,status");
+                writer.write("patientId,fullName,phone,address,dateOfBirth,status");
                 writer.newLine();
                 if (patients != null) {
                     for (Patient p : patients) {
@@ -298,7 +298,6 @@ public class FileHandler {
                                     + escapeCsv(p.getPhone()) + ","
                                     + escapeCsv(p.getAddress()) + ","
                                     + escapeCsv(dob) + ","
-                                    + escapeCsv(p.getEmergencyContact()) + ","
                                     + escapeCsv(p.getStatus());
                             writer.write(row);
                             writer.newLine();
@@ -333,7 +332,7 @@ public class FileHandler {
                 }
                 try {
                     List<String> fields = parseCsvLine(line);
-                    if (fields.size() < 7) {
+                    if (fields.size() < 6) {
                         System.out.println("Skipping invalid patient row: ");
                         continue;
                     }
@@ -342,10 +341,9 @@ public class FileHandler {
                     String phone = fields.get(2);
                     String address = fields.get(3);
                     LocalDate dateOfBirth = fields.get(4).isBlank() ? null : LocalDate.parse(fields.get(4).trim());
-                    String emergencyContact = fields.get(5);
-                    String status = fields.get(6).trim();
+                    String status = fields.get(5).trim();
 
-                    patients.add(new Patient(patientId, fullName, phone, address, dateOfBirth, emergencyContact, status));
+                    patients.add(new Patient(patientId, fullName, phone, address, dateOfBirth, status));
                 } catch (RuntimeException e) {
                     System.out.println("Skipping invalid patient row: ");
                 }
@@ -1019,24 +1017,21 @@ public class FileHandler {
                 }
             }
         }
-        if (inQuotes) {
-            throw new IllegalArgumentException("Unclosed quotation mark in CSV row.");
-        }
 
         fields.add(current.toString());
         return fields;
     }
 
-    // Converts a CSV value to boolean and rejects invalid values
+    // Converts a CSV value to boolean without throwing on invalid values
     private boolean parseBoolean(String value) {
+        if (value == null) {
+            return false;
+        }
         String cleaned = value.trim();
 
         if (cleaned.equalsIgnoreCase("true")) {
             return true;
-        } else if (cleaned.equalsIgnoreCase("false")) {
-            return false;
         }
-
-        throw new IllegalArgumentException("Invalid boolean value.");
+        return false;
     }
 }
