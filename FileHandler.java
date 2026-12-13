@@ -41,78 +41,8 @@ public class FileHandler {
         this.paymentsFilePath = "data/payments.csv";
     }
 
-    // saveData(): Takes a List of objects and saves their attributes into the matching CSV file
-    public void saveData(List<Object> items) {
-      
-        if (items == null || items.isEmpty()) {
-            return;
-        }
-        Object first = items.get(0);
-        if (first instanceof Medication) {
-            saveMedications((List<Medication>) (List<?>) items);
-        } else if (first instanceof Prescription) {
-            savePrescriptions((List<Prescription>) (List<?>) items);
-        } else if (first instanceof PrescriptionItem) {
-            savePrescriptionItems((List<PrescriptionItem>) (List<?>) items);
-        } else if (first instanceof Patient) {
-            savePatients((List<Patient>) (List<?>) items);
-        } else if (first instanceof Staff) {
-            saveStaff((List<Staff>) (List<?>) items);
-        } else if (first instanceof Department) {
-            saveDepartments((List<Department>) (List<?>) items);
-        } else if (first instanceof Appointment) {
-            saveAppointments((List<Appointment>) (List<?>) items);
-        } else if (first instanceof Consultation) {
-            saveConsultations((List<Consultation>) (List<?>) items);
-        } else if (first instanceof Invoice) {
-            saveInvoices((List<Invoice>) (List<?>) items);
-        } else if (first instanceof InvoiceItem) {
-            saveInvoiceItems((List<InvoiceItem>) (List<?>) items);
-        } else if (first instanceof Payment) {
-            savePayments((List<Payment>) (List<?>) items);
-        } else {
-            System.out.println("Cannot save this list type in saveData.");
-        }
-    }
-
-    // loadData(): Reads data from a CSV file, converts fields, creates objects, and returns an ArrayList
-    public List<Object> loadData(String filePath) {
-        List<Object> result = new ArrayList<>();
-        if (filePath == null || filePath.isBlank()) {
-            return result;
-        }
-        if (filePath.equals(medicationsFilePath)) {
-            result.addAll(loadMedications());
-        } else if (filePath.equals(prescriptionsFilePath)) {
-            result.addAll(loadPrescriptions());
-        } else if (filePath.equals(prescriptionItemsFilePath)) {
-            result.addAll(loadPrescriptionItems());
-        } else if (filePath.equals(patientsFilePath)) {
-            result.addAll(loadPatients());
-        } else if (filePath.equals(staffFilePath)) {
-            result.addAll(loadStaff());
-        } else if (filePath.equals(departmentsFilePath)) {
-            result.addAll(loadDepartments());
-        } else if (filePath.equals(appointmentsFilePath)) {
-            result.addAll(loadAppointments());
-        } else if (filePath.equals(consultationsFilePath)) {
-            result.addAll(loadConsultations());
-        } else if (filePath.equals(invoicesFilePath)) {
-            result.addAll(loadInvoices());
-        } else if (filePath.equals(invoiceItemsFilePath)) {
-            result.addAll(loadInvoiceItems());
-        } else if (filePath.equals(paymentsFilePath)) {
-            result.addAll(loadPayments());
-        } else {
-            System.out.println("Unknown CSV file path in loadData: " + filePath);
-        }
-        return result;
-    }
-
-    //now comes specific functions
-
     //  save medications.csv
-    public void saveMedications(List<Medication> medications) {
+    public boolean saveMedications(List<Medication> medications) {
         Path path = Path.of(medicationsFilePath);
         try {
             if (path.getParent() != null) {
@@ -136,8 +66,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save medications. Please try again.");
+            return false;
         }
     }
 
@@ -173,7 +105,7 @@ public class FileHandler {
                     double unitPrice = Double.parseDouble(fields.get(5).trim());
 
                     medications.add(new Medication(id, name, category, stock, reorderLevel, unitPrice));
-                } catch (NumberFormatException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping medication row with invalid number: ");
                 }
             }
@@ -185,7 +117,7 @@ public class FileHandler {
     }
 
     // save prescriptions.csv 
-    public void savePrescriptions(List<Prescription> prescriptions) {
+    public boolean savePrescriptions(List<Prescription> prescriptions) {
         Path path = Path.of(prescriptionsFilePath);
         try {
             if (path.getParent() != null) {
@@ -211,8 +143,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save prescriptions. Please try again.");
+            return false;
         }
     }
 
@@ -250,7 +184,7 @@ public class FileHandler {
                             : PrescriptionStatus.valueOf(fields.get(5).trim());
 
                     prescriptions.add(new Prescription(prescriptionId, consultationId, patientId, doctorId, createdAt, status));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid prescription row: ");
                 }
             }
@@ -262,7 +196,7 @@ public class FileHandler {
     } 
 
     // save prescription_items.csv
-    public void savePrescriptionItems(List<PrescriptionItem> items) {
+    public boolean savePrescriptionItems(List<PrescriptionItem> items) {
         Path path = Path.of(prescriptionItemsFilePath);
         try {
             if (path.getParent() != null) {
@@ -289,8 +223,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save prescription items. Please try again.");
+            return false;
         }
     }
 
@@ -332,7 +268,7 @@ public class FileHandler {
                             itemId, prescriptionId, medicationId, dosage,
                             frequency, durationDays, instructions, quantity, dispensedQty
                     ));
-                } catch (NumberFormatException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping prescription item row with invalid number: ");
                 }
             }
@@ -344,7 +280,7 @@ public class FileHandler {
     }
 
     // save patients.csv
-    public void savePatients(List<Patient> patients) {
+    public boolean savePatients(List<Patient> patients) {
         Path path = Path.of(patientsFilePath);
         try {
             if (path.getParent() != null) {
@@ -370,8 +306,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save patients. Please try again.");
+            return false;
         }
     }
 
@@ -408,7 +346,7 @@ public class FileHandler {
                     String status = fields.get(6).trim();
 
                     patients.add(new Patient(patientId, fullName, phone, address, dateOfBirth, emergencyContact, status));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid patient row: ");
                 }
             }
@@ -420,7 +358,7 @@ public class FileHandler {
     }
 
     // save staff.csv 
-    public void saveStaff(List<Staff> staffList) {
+    public boolean saveStaff(List<Staff> staffList) {
         Path path = Path.of(staffFilePath);
         try {
             if (path.getParent() != null) {
@@ -445,8 +383,10 @@ public class FileHandler {
                                 specialty = doctor.getSpecialty();
                                 consultationFee = String.valueOf(doctor.getConsultationFee());
                                 slotMinutes = String.valueOf(doctor.getSlotMinutes());
-                                workStart = doctor.getWorkStart();
-                                workEnd = doctor.getWorkEnd();
+                                workStart = doctor.getWorkStart() == null
+                                ? "" : doctor.getWorkStart().toString();
+                                workEnd = doctor.getWorkEnd() == null
+                                ? "" : doctor.getWorkEnd().toString();
                             }
 
                             String row = escapeCsv(s.getId()) + ","
@@ -467,8 +407,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save staff. Please try again.");
+            return false;
         }
     }
 
@@ -505,15 +447,17 @@ public class FileHandler {
                     String fullName = fields.get(2);
                     String username = fields.get(3).trim();
                     String password = fields.get(4);
-                    boolean active = Boolean.parseBoolean(fields.get(5).trim());
+                    boolean active = parseBoolean(fields.get(5));
                     String departmentId = fields.get(6).trim();
                     String specialty = fields.get(7);
                     double consultationFee = fields.get(8).isBlank()
                             ? 0.0 : Double.parseDouble(fields.get(8).trim());
                     int slotMinutes = fields.get(9).isBlank()
                             ? 0 : Integer.parseInt(fields.get(9).trim());
-                    String workStart = fields.get(10).trim();
-                    String workEnd = fields.get(11).trim();
+                    LocalTime workStart = fields.get(10).isBlank()
+                    ? null : LocalTime.parse(fields.get(10).trim());
+                    LocalTime workEnd = fields.get(11).isBlank()
+                    ? null : LocalTime.parse(fields.get(11).trim());
 
                     Staff staff = factory.createStaff(
                             role, id, fullName, username, password, active
@@ -530,7 +474,7 @@ public class FileHandler {
                     }
 
                     staffList.add(staff);
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid staff row: ");
                 }
             }
@@ -543,7 +487,7 @@ public class FileHandler {
     } 
 
     // save departments.csv
-    public void saveDepartments(List<Department> departments) {
+    public boolean saveDepartments(List<Department> departments) {
         Path path = Path.of(departmentsFilePath);
         try {
             if (path.getParent() != null) {
@@ -564,8 +508,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save departments. Please try again.");
+            return false;
         }
     }
 
@@ -598,7 +544,7 @@ public class FileHandler {
                     String description = fields.get(2);
 
                     departments.add(new Department(departmentId, departmentName, description));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping department row with invalid data.");
                 }
             }
@@ -610,7 +556,7 @@ public class FileHandler {
     }
 
     // save appointments.csv
-    public void saveAppointments(List<Appointment> appointments) {
+    public boolean saveAppointments(List<Appointment> appointments) {
         Path path = Path.of(appointmentsFilePath);
         try {
             if (path.getParent() != null) {
@@ -640,8 +586,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save appointments. Please try again.");
+            return false;
         }
     }
 
@@ -683,7 +631,7 @@ public class FileHandler {
                     appointments.add(new Appointment(
                             appointmentId, patientId, doctorId, departmentId, date, startTime, endTime, status
                     ));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid appointment row: ");
                 }
             }
@@ -695,7 +643,7 @@ public class FileHandler {
     }
 
     // save consultations.csv 
-    public void saveConsultations(List<Consultation> consultations) {
+    public boolean saveConsultations(List<Consultation> consultations) {
         Path path = Path.of(consultationsFilePath);
         try {
             if (path.getParent() != null) {
@@ -728,8 +676,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save consultations. Please try again.");
+            return false;
         }
     }
 
@@ -770,14 +720,14 @@ public class FileHandler {
                     double temperature = fields.get(10).isBlank() ? 0.0 : Double.parseDouble(fields.get(10).trim());
                     int oxygen = fields.get(11).isBlank() ? 0 : Integer.parseInt(fields.get(11).trim());
                     String tests = fields.get(12);
-                    boolean completed = Boolean.parseBoolean(fields.get(13).trim());
+                    boolean completed = parseBoolean(fields.get(13));
 
                     consultations.add(new Consultation(
                             id, appointmentId, patientId, doctorId, date,
                             symptoms, diagnosis, notes, bloodPressure,
                             heartRate, temperature, oxygen, tests, completed
                     ));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid consultation row: ");
                 }
             }
@@ -789,7 +739,7 @@ public class FileHandler {
     }
 
     // save invoices.csv
-    public void saveInvoices(List<Invoice> invoices) {
+    public boolean saveInvoices(List<Invoice> invoices) {
         Path path = Path.of(invoicesFilePath);
         try {
             if (path.getParent() != null) {
@@ -819,8 +769,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save invoices. Please try again.");
+            return false;
         }
     }
 
@@ -865,7 +817,7 @@ public class FileHandler {
                             invoiceId, patientId, appointmentId, createdDate,
                             subtotal, discount, total, paidAmount, remainingBalance, status
                     ));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid invoice row: ");
                 }
             }
@@ -877,7 +829,7 @@ public class FileHandler {
     }
 
     // save invoice_items.csv
-    public void saveInvoiceItems(List<InvoiceItem> items) {
+    public boolean saveInvoiceItems(List<InvoiceItem> items) {
         Path path = Path.of(invoiceItemsFilePath);
         try {
             if (path.getParent() != null) {
@@ -901,8 +853,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save invoice items. Please try again.");
+            return false;
         }
     }
 
@@ -938,7 +892,7 @@ public class FileHandler {
                     double lineTotal = Double.parseDouble(fields.get(5).trim());
 
                     items.add(new InvoiceItem(itemId, invoiceId, description, quantity, unitPrice, lineTotal));
-                } catch (NumberFormatException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invoice item row with invalid number: ");
                 }
             }
@@ -950,7 +904,7 @@ public class FileHandler {
     }
 
     // save payments.csv
-    public void savePayments(List<Payment> payments) {
+    public boolean savePayments(List<Payment> payments) {
         Path path = Path.of(paymentsFilePath);
         try {
             if (path.getParent() != null) {
@@ -975,8 +929,10 @@ public class FileHandler {
                     }
                 }
             }
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             System.out.println("Could not save payments. Please try again.");
+            return false;
         }
     }
 
@@ -1011,7 +967,7 @@ public class FileHandler {
                     LocalDateTime paidAt = fields.get(4).isBlank() ? null : LocalDateTime.parse(fields.get(4).trim());
 
                     payments.add(new Payment(paymentId, invoiceId, amount, paymentMethod, paidAt));
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) {
                     System.out.println("Skipping invalid payment row: ");
                 }
             }
@@ -1063,7 +1019,24 @@ public class FileHandler {
                 }
             }
         }
+        if (inQuotes) {
+            throw new IllegalArgumentException("Unclosed quotation mark in CSV row.");
+        }
+
         fields.add(current.toString());
         return fields;
+    }
+
+    // Converts a CSV value to boolean and rejects invalid values
+    private boolean parseBoolean(String value) {
+        String cleaned = value.trim();
+
+        if (cleaned.equalsIgnoreCase("true")) {
+            return true;
+        } else if (cleaned.equalsIgnoreCase("false")) {
+            return false;
+        }
+
+        throw new IllegalArgumentException("Invalid boolean value.");
     }
 }
