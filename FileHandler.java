@@ -281,77 +281,101 @@ public class FileHandler {
 
     // save patients.csv
     public boolean savePatients(List<Patient> patients) {
-        Path path = Path.of(patientsFilePath);
-        try {
-            if (path.getParent() != null) {
-                Files.createDirectories(path.getParent());
-            }
+       Path path = Path.of(patientsFilePath);
+       try {
+           if (path.getParent() != null) {
+               Files.createDirectories(path.getParent());
+          }
             try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                writer.write("patientId,fullName,phone,address,dateOfBirth,status");
+                writer.write("patientId,fullName,phone,address,dateOfBirth,status,emergencyContact");
                 writer.newLine();
+
                 if (patients != null) {
                     for (Patient p : patients) {
                         if (p != null) {
                             String dob = p.getDateOfBirth() == null ? "" : p.getDateOfBirth().toString();
+
                             String row = escapeCsv(p.getId()) + ","
                                     + escapeCsv(p.getFullName()) + ","
                                     + escapeCsv(p.getPhone()) + ","
                                     + escapeCsv(p.getAddress()) + ","
                                     + escapeCsv(dob) + ","
-                                    + escapeCsv(p.getStatus());
+                                    + escapeCsv(p.getStatus()) + ","
+                                    + escapeCsv(p.getEmergencyContact());
+
                             writer.write(row);
                             writer.newLine();
                         }
                     }
-                }
-            }
+              }   
+           }   
             return true;
         } catch (IOException | RuntimeException e) {
             System.out.println("Could not save patients. Please try again.");
             return false;
-        }
+       }
     }
 
-    // load patients.csv
+        // load patients.csv
     public List<Patient> loadPatients() {
         List<Patient> patients = new ArrayList<>();
         Path path = Path.of(patientsFilePath);
+
         if (!Files.exists(path)) {
-            System.out.println("No patients file found yet. Starting with an empty list.");
-            return patients;
-        }
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            String header = reader.readLine();
-            if (header == null) {
-                return patients;
-            }
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isBlank()) {
-                    continue;
-                }
-                try {
-                    List<String> fields = parseCsvLine(line);
-                    if (fields.size() < 6) {
+          System.out.println("No patients file found yet. Starting with an empty list.");
+           return patients;
+       }
+
+      try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+          String header = reader.readLine();
+
+          if (header == null) {
+              return patients;
+          }
+
+          String line;
+         while ((line = reader.readLine()) != null) {
+              if (line.isBlank()) {
+                  continue;
+              }
+
+             try {
+                 List<String> fields = parseCsvLine(line);
+
+                 if (fields.size() < 7) {
                         System.out.println("Skipping invalid patient row: ");
                         continue;
                     }
+
                     String patientId = fields.get(0).trim();
                     String fullName = fields.get(1);
                     String phone = fields.get(2);
                     String address = fields.get(3);
-                    LocalDate dateOfBirth = fields.get(4).isBlank() ? null : LocalDate.parse(fields.get(4).trim());
+                    LocalDate dateOfBirth = fields.get(4).isBlank()
+                        ? null : LocalDate.parse(fields.get(4).trim());
                     String status = fields.get(5).trim();
+                    String emergencyContact = fields.get(6).trim();
 
-                    patients.add(new Patient(patientId, fullName, phone, address, dateOfBirth, status));
+                   patients.add(new Patient(
+                            patientId,
+                            fullName,
+                            phone,
+                            address,
+                            dateOfBirth,
+                            status,
+                            emergencyContact
+                    ));
+
                 } catch (RuntimeException e) {
-                    System.out.println("Skipping invalid patient row: ");
+                   System.out.println("Skipping invalid patient row: ");
                 }
             }
+
         } catch (IOException e) {
             System.out.println("Could not load patients. Returning an empty list.");
             return patients;
         }
+
         return patients;
     }
 
