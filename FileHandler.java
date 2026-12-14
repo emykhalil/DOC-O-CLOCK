@@ -1,3 +1,5 @@
+package finalproject.filehandling;
+import finalproject.backend.*;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -9,8 +11,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-package finalproject.filehandling;
-import finalproject.backend.*;
+
 
 public class FileHandler {
 
