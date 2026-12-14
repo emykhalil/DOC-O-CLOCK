@@ -15,7 +15,7 @@ public class Medication {
         this.reorderLevel = reorderLevel;
         this.unitPrice = unitPrice;
     }
-    public setStock(int stock){
+    public void setStock(int stock){
         this.stock=stock;
     }
     public boolean isLowStock() {
