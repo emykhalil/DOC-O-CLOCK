@@ -8,6 +8,8 @@ package finalproject.backend;
  *
  * @author Lenovo
  */
+
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -17,20 +19,15 @@ public class Appointment {
     private String patientId;
     private String doctorId;
     private String departmentId;
-
     private LocalDate date;
     private LocalTime startTime;
     private LocalTime endTime;
-
     private AppointmentState state;
 
-    public Appointment(String appointmentId,
-                       String patientId,
-                       String doctorId,
-                       String departmentId,
-                       LocalDate date,
-                       LocalTime startTime,
-                       LocalTime endTime) {
+    public Appointment(String appointmentId, String patientId,
+                       String doctorId, String departmentId,
+                       LocalDate date, LocalTime startTime,
+                       LocalTime endTime, AppointmentStatus status) {
 
         this.appointmentId = appointmentId;
         this.patientId = patientId;
@@ -39,8 +36,7 @@ public class Appointment {
         this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
-
-        this.state = new BookedState();
+        this.state = status.toState();
     }
 
     public String getAppointmentId() {
@@ -79,8 +75,8 @@ public class Appointment {
         return state.getStatus();
     }
 
-    public void setState(AppointmentState s) {
-        this.state = s;
+    public void setState(AppointmentState state) {
+        this.state = state;
     }
 
     public String checkIn() {
@@ -103,14 +99,13 @@ public class Appointment {
         return state.markNoShow(this);
     }
 
-    public String reschedule(LocalDate date,
-                             LocalTime start,
-                             LocalTime end) {
+    public String reschedule(LocalDate date, LocalTime start,
+                              LocalTime end) {
 
         this.date = date;
         this.startTime = start;
         this.endTime = end;
 
-        return "Appointment rescheduled successfully";
+        return "Appointment rescheduled successfully.";
     }
 }

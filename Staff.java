@@ -52,7 +52,8 @@ public abstract class Staff extends Person {
 
     public abstract Role getRole();
 
-    public boolean hasPermission(Permission p) {
-        return getRole().hasPermission(p);
-    }
+
+public boolean hasPermission(Permission p) {
+    return isActive() && getRole().hasPermission(p);
+}
 }

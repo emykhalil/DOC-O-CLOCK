@@ -8,7 +8,7 @@ package finalproject.backend;
  *
  * @author Lenovo
  */
-public class Person {
+public abstract class Person {
 
     private String id;
     private String fullName;
