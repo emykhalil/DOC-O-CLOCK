@@ -1,3 +1,4 @@
+package finalproject.backend;
 public class Medication {
 
     private final String id;

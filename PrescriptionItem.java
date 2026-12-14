@@ -1,3 +1,4 @@
+package finalproject.backend;
 public class PrescriptionItem{
 
     private final String itemId;
