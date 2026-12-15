@@ -26,6 +26,7 @@ public class FileHandler {
     private final String invoicesFilePath;
     private final String invoiceItemsFilePath;
     private final String paymentsFilePath;
+    private final String queueFilePath;
     private final StaffFactory factory;
 
     // Initializes the file paths used for reading and writing data
@@ -42,6 +43,7 @@ public class FileHandler {
         this.invoicesFilePath = "data/invoices.csv";
         this.invoiceItemsFilePath = "data/invoice_items.csv";
         this.paymentsFilePath = "data/payments.csv";
+        this.queueFilePath = "data/queue.csv";
     }
 
     //  save medications.csv
@@ -1001,6 +1003,88 @@ public class FileHandler {
             return payments;
         }
         return payments;
+    }
+
+    // save queue.csv
+    public boolean saveQueueEntries(List<QueueEntry> entries) {
+        Path path = Path.of(queueFilePath);
+        try {
+            if (path.getParent() != null) {
+                Files.createDirectories(path.getParent());
+            }
+            try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+                writer.write("token,appointmentId,doctorId,checkInTime,priority,status");
+                writer.newLine();
+                if (entries != null) {
+                    for (QueueEntry entry : entries) {
+                        if (entry != null) {
+                            String checkInTime = entry.getCheckInTime() == null ? "" : entry.getCheckInTime().toString();
+                            String priority = entry.getPriority() == null ? "" : entry.getPriority().name();
+                            String status = entry.getStatus() == null ? "" : entry.getStatus().name();
+                            String row = escapeCsv(entry.getToken()) + ","
+                                    + escapeCsv(entry.getAppointmentId()) + ","
+                                    + escapeCsv(entry.getDoctorId()) + ","
+                                    + escapeCsv(checkInTime) + ","
+                                    + escapeCsv(priority) + ","
+                                    + escapeCsv(status);
+                            writer.write(row);
+                            writer.newLine();
+                        }
+                    }
+                }
+            }
+            return true;
+        } catch (IOException | RuntimeException e) {
+            System.out.println("Could not save the queue. Please try again.");
+            return false;
+        }
+    }
+
+    // load queue.csv
+    public List<QueueEntry> loadQueueEntries() {
+        List<QueueEntry> entries = new ArrayList<>();
+        Path path = Path.of(queueFilePath);
+        if (!Files.exists(path)) {
+            System.out.println("No queue file found yet. Starting with an empty list.");
+            return entries;
+        }
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            String header = reader.readLine();
+            if (header == null) {
+                return entries;
+            }
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                try {
+                    List<String> fields = parseCsvLine(line);
+                    if (fields.size() < 6) {
+                        System.out.println("Skipping invalid queue row: ");
+                        continue;
+                    }
+                    String token = fields.get(0).trim();
+                    String appointmentId = fields.get(1).trim();
+                    String doctorId = fields.get(2).trim();
+                    LocalDateTime checkInTime = fields.get(3).isBlank() ? null : LocalDateTime.parse(fields.get(3).trim());
+                    Priority priority = fields.get(4).isBlank()
+                            ? Priority.NORMAL
+                            : Priority.valueOf(fields.get(4).trim());
+                    QueueStatus status = fields.get(5).isBlank()
+                            ? QueueStatus.WAITING
+                            : QueueStatus.valueOf(fields.get(5).trim());
+
+                    entries.add(new QueueEntry(token, appointmentId, doctorId, checkInTime, priority, status));
+                } catch (RuntimeException e) {
+                    System.out.println("Skipping invalid queue row: ");
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Could not load the queue. Returning an empty list.");
+            return entries;
+        }
+        return entries;
     }
 
     //helper fncs
