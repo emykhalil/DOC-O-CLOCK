@@ -17,7 +17,7 @@ public class QueueManager {
     private AppointmentManager appointmentManager;
     private FileHandler fileHandler;
 
-    public QueueManagser(FileHandler fileHandler,
+    public QueueManager(FileHandler fileHandler,
                         AppointmentManager appointmentManager) {
 
         this.fileHandler = fileHandler;
