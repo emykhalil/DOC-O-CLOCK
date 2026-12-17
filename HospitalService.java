@@ -58,6 +58,8 @@ public interface HospitalService {
 
     String markNoResponse(String token) throws UnauthorizedException;
 
+    String markDone(String token) throws UnauthorizedException;
+
     List<QueueEntry> getWaiting(String doctorId) throws UnauthorizedException;
 
     String startConsultation(String appointmentId) throws UnauthorizedException;

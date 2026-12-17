@@ -190,6 +190,12 @@ public class SecureHospitalSystem implements HospitalService {
     }
 
     @Override
+    public String markDone(String token) throws UnauthorizedException {
+        require(Permission.CONSULT);
+        return realSystem.markDone(token);
+    }
+
+    @Override
     public List<QueueEntry> getWaiting(String doctorId) throws UnauthorizedException {
         requireLogin();
         return realSystem.getWaiting(doctorId);
