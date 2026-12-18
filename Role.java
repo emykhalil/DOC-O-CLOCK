@@ -31,4 +31,19 @@ public enum Role {
         }
         return false;
     }
+
+    public StaffFactory getFactory() {
+        if (this == ADMIN) {
+            return new AdminFactory();
+        } else if (this == RECEPTIONIST) {
+            return new ReceptionistFactory();
+        } else if (this == DOCTOR) {
+            return new DoctorFactory();
+        } else if (this == PHARMACIST) {
+            return new PharmacistFactory();
+        } else if (this == ACCOUNTANT) {
+            return new AccountantFactory();
+        }
+        return null;
+    }
 }

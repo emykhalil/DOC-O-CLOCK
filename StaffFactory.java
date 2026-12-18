@@ -8,14 +8,7 @@ package finalproject.backend;
  *
  * @author belal khaled
  */
-public class StaffFactory {
-  public Staff createStaff(Role role, String id, String fullName, String username, String password, boolean active)
-    {if (role == Role.DOCTOR){return new Doctor(id, fullName, username, password, active);}
-    else if(role==Role.ACCOUNTANT){return new Accountant(id,fullName,username,password,active);}
-    else if(role==Role.ADMIN){ return new Admin(id,fullName,username,password,active);         }
-    else if(role == Role.PHARMACIST){   return new Pharmacist(id,fullName,username,password,active);    }
-    else if(role == Role.RECEPTIONIST){  return new Receptionist(id,fullName,username,password,active);   }
-    else return null;
-    }
-  
+public abstract class StaffFactory {
+
+    public abstract Staff createStaff(String id, String fullName, String username, String password, boolean active);
 }

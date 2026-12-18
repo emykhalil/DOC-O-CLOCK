@@ -18,11 +18,9 @@ public class StaffManager {
     private List<Staff> staff;
     private List<Department> departments;
     private FileHandler fileHandler;
-    private StaffFactory factory;
 
-    public StaffManager(FileHandler fileHandler, StaffFactory factory) {
+    public StaffManager(FileHandler fileHandler) {
         this.fileHandler = fileHandler;
-        this.factory = factory;
         staff = new ArrayList<>();
         departments = new ArrayList<>();
     }
@@ -123,7 +121,7 @@ public class StaffManager {
         if (!error.isEmpty()) {
             return error;
         }
-        Staff s = factory.createStaff(role, nextStaffId(), fullName, username, password, true);
+        Staff s = role.getFactory().createStaff(nextStaffId(), fullName, username, password, true);
         staff.add(s);
         if (!fileHandler.saveStaff(staff)) {
             staff.remove(s);
@@ -171,7 +169,7 @@ public class StaffManager {
         if (!error.isEmpty()) {
             return error;
         }
-        Staff s = factory.createStaff(Role.DOCTOR, nextStaffId(), fullName, username, password, true);
+        Staff s = Role.DOCTOR.getFactory().createStaff(nextStaffId(), fullName, username, password, true);
         Doctor d = (Doctor) s;
         d.setSpecialty(specialty);
         d.setConsultationFee(fee);
