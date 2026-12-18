@@ -214,7 +214,11 @@ public class Invoice {
             valid = false;
             return;
         }
-
+        if (!item.isValid()) {
+            validationMessage = item.getValidationMessage();
+            valid = false;
+            return; }
+            
         double lineTotal = item.getLineTotal();
 
         if (!Double.isFinite(lineTotal) || lineTotal < 0) {
