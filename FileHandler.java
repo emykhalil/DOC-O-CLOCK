@@ -27,11 +27,9 @@ public class FileHandler {
     private final String invoiceItemsFilePath;
     private final String paymentsFilePath;
     private final String queueFilePath;
-    private final StaffFactory factory;
 
     // Initializes the file paths used for reading and writing data
-    public FileHandler(StaffFactory factory) {
-        this.factory = factory;
+    public FileHandler() {
         this.medicationsFilePath = "data/medications.csv";
         this.prescriptionsFilePath = "data/prescriptions.csv";
         this.prescriptionItemsFilePath = "data/prescription_items.csv";
@@ -486,8 +484,8 @@ public class FileHandler {
                     LocalTime workEnd = fields.get(11).isBlank()
                     ? null : LocalTime.parse(fields.get(11).trim());
 
-                    Staff staff = factory.createStaff(
-                            role, id, fullName, username, password, active
+                    Staff staff = role.getFactory().createStaff(
+                      id, fullName, username, password, active
                     );
 
                     if (staff instanceof Doctor) {
