@@ -36,15 +36,28 @@ public class BillingManager {
 
         invoices.clear();
 
-        invoices.addAll(fileHandler.loadInvoices());
+        if (fileHandler == null) {
+            return;
+        }
+
+        List<Invoice> loadedInvoices = fileHandler.loadInvoices();
+
+        if (loadedInvoices != null) {
+            invoices.addAll(loadedInvoices);
+        }
 
         List<InvoiceItem> allItems = fileHandler.loadInvoiceItems();
 
-        for (Invoice invoice : invoices) {
-
+        if (allItems != null) {
             for (InvoiceItem item : allItems) {
 
-                if (invoice.getInvoiceId().equals(item.getInvoiceId())) {
+                if (item == null) {
+                    continue;
+                }
+
+                Invoice invoice = findById(item.getInvoiceId());
+
+                if (invoice != null) {
                     invoice.addItem(item);
                 }
             }
@@ -52,11 +65,18 @@ public class BillingManager {
 
         List<Payment> allPayments = fileHandler.loadPayments();
 
-        for (Invoice invoice : invoices) {
-
+        if (allPayments != null) {
             for (Payment payment : allPayments) {
 
-                if (invoice.getInvoiceId().equals(payment.getInvoiceId())) {
+                if (payment == null) {
+                    continue;
+                }
+
+                Invoice invoice = findById(payment.getInvoiceId());
+
+                if (invoice != null) {
+                    // Adds payment to the payment list without
+                    // increasing the already-loaded paidAmount.
                     invoice.loadPayment(payment);
                 }
             }
@@ -68,8 +88,20 @@ public class BillingManager {
             String appointmentId,
             DiscountStrategy discount) {
 
-        if (appointmentId == null || appointmentId.isBlank()) {
+        if (appointmentId == null || appointmentId.trim().isEmpty()) {
             return "Appointment ID is required.";
+        }
+
+        if (consultationManager == null) {
+            return "Consultation manager is unavailable.";
+        }
+
+        if (staffManager == null) {
+            return "Staff manager is unavailable.";
+        }
+
+        if (pharmacyManager == null) {
+            return "Pharmacy manager is unavailable.";
         }
 
         Consultation consultation =
@@ -83,6 +115,7 @@ public class BillingManager {
             return "Consultation must be completed before billing.";
         }
 
+        // Prevent duplicate invoices for the same appointment
         for (Invoice existing : invoices) {
 
             if (appointmentId.equals(existing.getAppointmentId())) {
@@ -111,6 +144,10 @@ public class BillingManager {
             return "Invalid billing amount.";
         }
 
+        if (discount == null) {
+            discount = new NoDiscount();
+        }
+
         String invoiceId = nextInvoiceId();
 
         Invoice invoice = new Invoice(
@@ -126,7 +163,11 @@ public class BillingManager {
                 InvoiceStatus.UNPAID
         );
 
-        // Create consultation fee item
+        if (!invoice.isValid()) {
+            return invoice.getValidationMessage();
+        }
+
+        // Add consultation fee
         InvoiceItem consultationItem = new InvoiceItem(
                 nextItemId(),
                 invoiceId,
@@ -146,7 +187,7 @@ public class BillingManager {
             return invoice.getValidationMessage();
         }
 
-        // Create medication item if charges exist
+        // Add medication charges when they exist
         if (medicationCharges > 0) {
 
             InvoiceItem medicationItem = new InvoiceItem(
@@ -169,18 +210,17 @@ public class BillingManager {
             }
         }
 
-        // Apply discount
-        if (discount == null) {
-            discount = new NoDiscount();
+        // Apply selected discount strategy
+        try {
+            invoice.applyDiscount(discount);
+        } catch (IllegalArgumentException e) {
+            return "Invalid discount: " + e.getMessage();
         }
-
-        invoice.applyDiscount(discount);
 
         if (!invoice.isValid()) {
             return invoice.getValidationMessage();
         }
 
-        // Add invoice and save
         invoices.add(invoice);
 
         if (!saveAll()) {
@@ -191,47 +231,48 @@ public class BillingManager {
         return "Invoice created successfully. ID: " + invoiceId;
     }
 
-    // Record a payment after validating all information
+    // Record a payment after validating it
     public synchronized String recordPayment(
             String invoiceId,
             double amount,
             PaymentMethod method) {
 
-        // Validate invoice ID
-        if (invoiceId == null || invoiceId.isBlank()) {
+        if (invoiceId == null || invoiceId.trim().isEmpty()) {
             return "Please select a valid invoice.";
         }
 
-        // Find invoice
         Invoice invoice = findById(invoiceId);
 
         if (invoice == null) {
             return "Invoice not found.";
         }
 
-        // Validate amount
-        if (!Double.isFinite(amount) || amount <= 0) {
-            return "Payment amount must be a valid positive number.";
+        if (!Double.isFinite(amount)) {
+            return "Payment amount must be a valid number.";
         }
 
-        // Check remaining balance
-        if (invoice.getRemainingBalance() <= 0) {
-            return "This invoice has already been fully paid.";
+        if (amount <= 0) {
+            return "Payment amount must be greater than zero.";
         }
 
-        // Prevent overpayment
-        if (amount > invoice.getRemainingBalance()) {
-            return "Payment exceeds the remaining balance. "
-                    + "Remaining balance: "
-                    + invoice.getRemainingBalance();
-        }
-
-        // Validate payment method
         if (method == null) {
             return "Please select a payment method.";
         }
 
-        // Create payment
+        if (!invoice.isValid()) {
+            return "Invoice is invalid: "
+                    + invoice.getValidationMessage();
+        }
+
+        if (invoice.getRemainingBalance() <= 0) {
+            return "This invoice has already been fully paid.";
+        }
+
+        if (amount > invoice.getRemainingBalance()) {
+            return "Payment exceeds the remaining balance. Remaining balance: "
+                    + invoice.getRemainingBalance();
+        }
+
         Payment payment = new Payment(
                 nextPaymentId(),
                 invoiceId,
@@ -240,24 +281,22 @@ public class BillingManager {
                 LocalDateTime.now()
         );
 
-        if (!payment.isValid()) {
-            return payment.getValidationMessage();
-        }
-
-        // Add payment to invoice
+        // Invoice.addPayment() returns void.
         invoice.addPayment(payment);
 
+        // Check whether Invoice accepted the payment.
         if (!invoice.isValid()) {
-            return invoice.getValidationMessage();
+            return "Unable to add payment: "
+                    + invoice.getValidationMessage();
         }
 
-        // Save changes
+        // Save all billing data.
         if (!saveAll()) {
 
-            // Roll back payment in memory
+            // Restore the in-memory invoice if saving failed.
             invoice.removePayment(payment.getPaymentId());
 
-            return "Payment could not be saved.";
+            return "Payment could not be saved. Please try again.";
         }
 
         return "Payment recorded successfully.";
@@ -283,7 +322,7 @@ public class BillingManager {
 
         List<Invoice> patientInvoices = new ArrayList<>();
 
-        if (patientId == null) {
+        if (patientId == null || patientId.trim().isEmpty()) {
             return patientInvoices;
         }
 
@@ -303,14 +342,18 @@ public class BillingManager {
             LocalDate to) {
 
         if (from == null || to == null || from.isAfter(to)) {
-            return 0;
+            return 0.0;
         }
 
-        double revenue = 0;
+        double revenue = 0.0;
 
         for (Invoice invoice : invoices) {
 
             for (Payment payment : invoice.getPayments()) {
+
+                if (payment.getPaidAt() == null) {
+                    continue;
+                }
 
                 LocalDate paymentDate =
                         payment.getPaidAt().toLocalDate();
@@ -329,13 +372,13 @@ public class BillingManager {
     // Find an invoice using its ID
     public synchronized Invoice findById(String id) {
 
-        if (id == null) {
+        if (id == null || id.trim().isEmpty()) {
             return null;
         }
 
         for (Invoice invoice : invoices) {
 
-            if (invoice.getInvoiceId().equals(id)) {
+            if (id.equals(invoice.getInvoiceId())) {
                 return invoice;
             }
         }
@@ -415,10 +458,15 @@ public class BillingManager {
     // Save all billing data
     private boolean saveAll() {
 
+        if (fileHandler == null) {
+            return false;
+        }
+
         List<InvoiceItem> allItems = new ArrayList<>();
         List<Payment> allPayments = new ArrayList<>();
 
         for (Invoice invoice : invoices) {
+
             allItems.addAll(invoice.getItems());
             allPayments.addAll(invoice.getPayments());
         }
