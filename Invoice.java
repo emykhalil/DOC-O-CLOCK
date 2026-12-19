@@ -355,7 +355,6 @@ public class Invoice {
     private double roundMoney(double amount) {
         return Math.round(amount * 100.0) / 100.0;
     }
-}
 
     // Remove a payment if saving fails
     public synchronized boolean removePayment(String paymentId) {
@@ -405,5 +404,5 @@ public class Invoice {
         }
 
         payments.add(payment);
-    }
+    } }
 
