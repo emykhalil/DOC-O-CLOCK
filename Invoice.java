@@ -1,4 +1,6 @@
+
 package finalproject.backend;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,11 +23,9 @@ public class Invoice {
     private List<InvoiceItem> items;
     private List<Payment> payments;
 
-    // attributes for validation
     private boolean valid;
     private String validationMessage;
 
-    //constructor
     public Invoice(String invoiceId, String patientId,
                    String appointmentId, LocalDate createdDate,
                    double subtotal, double discount, double total,
@@ -51,7 +51,6 @@ public class Invoice {
         validate();
     }
 
-    //getters for all fields
     public String getInvoiceId() {
         return invoiceId;
     }
@@ -100,7 +99,6 @@ public class Invoice {
         return new ArrayList<>(payments);
     }
 
-    //validation getters
     public boolean isValid() {
         return valid;
     }
@@ -109,12 +107,10 @@ public class Invoice {
         return validationMessage;
     }
 
-    // Validate invoice information
     private void validate() {
 
         StringBuilder errors = new StringBuilder();
 
-        // ID validation
         if (invoiceId == null || invoiceId.trim().isEmpty()) {
             errors.append("Invoice ID cannot be empty. ");
         }
@@ -131,7 +127,6 @@ public class Invoice {
             errors.append("Invoice date cannot be empty. ");
         }
 
-        // Monetary values validation
         if (!Double.isFinite(subtotal) || subtotal < 0) {
             errors.append("Subtotal must be a valid non-negative amount. ");
         }
@@ -152,24 +147,20 @@ public class Invoice {
             errors.append("Remaining balance must be a valid non-negative amount. ");
         }
 
-        // Check discount
         if (Double.isFinite(subtotal) && Double.isFinite(discount)
                 && discount > subtotal) {
             errors.append("Discount cannot exceed subtotal. ");
         }
 
-        // Check invoice calculations
         if (Double.isFinite(subtotal) && Double.isFinite(discount)
                 && Double.isFinite(total)
                 && Math.abs(total - (subtotal - discount)) > 0.01) {
-
             errors.append("Invoice total does not match subtotal minus discount. ");
         }
 
         if (Double.isFinite(total) && Double.isFinite(paidAmount)
                 && Double.isFinite(remainingBalance)
                 && Math.abs(remainingBalance - (total - paidAmount)) > 0.01) {
-
             errors.append("Remaining balance does not match total minus paid amount. ");
         }
 
@@ -178,10 +169,8 @@ public class Invoice {
             errors.append("Paid amount cannot exceed invoice total. ");
         }
 
-        // Status validation
         if (status == null) {
             errors.append("Invoice status cannot be empty. ");
-
         } else if (Double.isFinite(paidAmount)
                 && Double.isFinite(remainingBalance)) {
 
@@ -196,7 +185,6 @@ public class Invoice {
             }
         }
 
-        // Set validation result
         if (errors.length() == 0) {
             valid = true;
             validationMessage = "";
@@ -206,24 +194,38 @@ public class Invoice {
         }
     }
 
-    // Add an invoice item
     public synchronized void addItem(InvoiceItem item) {
 
         if (item == null) {
-            validationMessage = "Invoice item cannot be null.";
-            valid = false;
+            setError("Invoice item cannot be null.");
             return;
         }
+
         if (!item.isValid()) {
-            validationMessage = item.getValidationMessage();
-            valid = false;
-            return; }
+            setError(item.getValidationMessage());
+            return;
+        }
 
-        double lineTotal = item.getLineTotal();
+        if (item.getInvoiceId() == null
+                || !invoiceId.equals(item.getInvoiceId())) {
+            setError("Invoice item does not belong to this invoice.");
+            return;
+        }
 
-        if (!Double.isFinite(lineTotal) || lineTotal < 0) {
-            validationMessage = "Invoice item must have a valid non-negative line total.";
-            valid = false;
+        if (item.getItemId() == null || item.getItemId().trim().isEmpty()) {
+            setError("Invoice item ID cannot be empty.");
+            return;
+        }
+
+        for (InvoiceItem existing : items) {
+            if (item.getItemId().equals(existing.getItemId())) {
+                setError("This invoice item has already been added.");
+                return;
+            }
+        }
+
+        if (!Double.isFinite(item.getLineTotal()) || item.getLineTotal() < 0) {
+            setError("Invoice item must have a valid non-negative line total.");
             return;
         }
 
@@ -231,114 +233,126 @@ public class Invoice {
         recalculate();
     }
 
-    // Add a payment
-    public synchronized void addPayment(Payment p) {
+    public synchronized void addPayment(Payment payment) {
 
-        if (p == null) {
-            validationMessage = "Payment cannot be null.";
-            valid = false;
+        if (payment == null) {
+            setError("Payment cannot be null.");
             return;
         }
 
-        if (p.getPaymentId() == null
-                || p.getPaymentId().trim().isEmpty()) {
-            validationMessage = "Payment ID cannot be empty.";
-            valid = false;
+        if (payment.getPaymentId() == null
+                || payment.getPaymentId().trim().isEmpty()) {
+            setError("Payment ID cannot be empty.");
             return;
         }
 
-        if (p.getInvoiceId() == null
-                || !p.getInvoiceId().equals(invoiceId)) {
-            validationMessage = "Payment does not belong to this invoice.";
-            valid = false;
+        if (payment.getInvoiceId() == null
+                || !invoiceId.equals(payment.getInvoiceId())) {
+            setError("Payment does not belong to this invoice.");
             return;
         }
 
-        if (!Double.isFinite(p.getAmount()) || p.getAmount() <= 0) {
-            validationMessage = "Payment amount must be a positive valid number.";
-            valid = false;
+        if (!Double.isFinite(payment.getAmount()) || payment.getAmount() <= 0) {
+            setError("Payment amount must be a positive valid number.");
             return;
         }
 
         for (Payment existing : payments) {
-
-            if (existing.getPaymentId() != null
-                    && existing.getPaymentId().equals(p.getPaymentId())) {
-
-                validationMessage = "This payment has already been recorded.";
-                valid = false;
+            if (payment.getPaymentId().equals(existing.getPaymentId())) {
+                setError("This payment has already been recorded.");
                 return;
             }
         }
 
-        if (p.getAmount() > remainingBalance) {
-            validationMessage = "Payment cannot exceed the remaining balance.";
-            valid = false;
+        if (payment.getAmount() > remainingBalance) {
+            setError("Payment cannot exceed the remaining balance.");
             return;
         }
 
-        payments.add(p);
-        paidAmount = roundMoney(paidAmount + p.getAmount());
+        payments.add(payment);
+        paidAmount = roundMoney(paidAmount + payment.getAmount());
 
         recalculate();
     }
 
-    // Apply a discount
-    public synchronized void applyDiscount(DiscountStrategy d) {
+    // Loads a persisted payment without increasing paidAmount again.
+    public synchronized void loadPayment(Payment payment) {
 
-        if (d == null) {
-            validationMessage = "Discount strategy cannot be null.";
-            valid = false;
+        if (payment == null
+                || payment.getPaymentId() == null
+                || payment.getPaymentId().trim().isEmpty()
+                || payment.getInvoiceId() == null
+                || !invoiceId.equals(payment.getInvoiceId())
+                || !Double.isFinite(payment.getAmount())
+                || payment.getAmount() <= 0
+                || payment.getPaymentMethod() == null
+                || payment.getPaidAt() == null) {
             return;
         }
 
-        double discountAmount = d.apply(subtotal);
+        for (Payment existing : payments) {
+            if (payment.getPaymentId().equals(existing.getPaymentId())) {
+                return;
+            }
+        }
+
+        payments.add(payment);
+    }
+
+    public synchronized void applyDiscount(DiscountStrategy strategy) {
+
+        if (strategy == null) {
+            setError("Discount strategy cannot be null.");
+            return;
+        }
+
+        double discountAmount = strategy.apply(subtotal);
 
         if (!Double.isFinite(discountAmount) || discountAmount < 0) {
-            validationMessage = "Discount amount must be valid and non-negative.";
-            valid = false;
+            setError("Discount amount must be valid and non-negative.");
             return;
         }
 
-        double maximumDiscount = subtotal - paidAmount;
-
-        if (maximumDiscount < 0) {
-            maximumDiscount = 0;
-        }
-
+        double maximumDiscount = Math.max(0, subtotal - paidAmount);
         discount = Math.min(discountAmount, maximumDiscount);
 
         recalculate();
     }
 
-    // Recalculate invoice amounts
     public synchronized void recalculate() {
 
         if (!items.isEmpty()) {
 
-            subtotal = 0;
+            double calculatedSubtotal = 0;
 
             for (InvoiceItem item : items) {
-                subtotal += item.getLineTotal();
+                calculatedSubtotal += item.getLineTotal();
             }
-        }
 
-        if (discount > subtotal - paidAmount) {
-            discount = Math.max(0, subtotal - paidAmount);
+            subtotal = calculatedSubtotal;
         }
 
         subtotal = roundMoney(subtotal);
-        discount = roundMoney(discount);
 
-        total = roundMoney(subtotal - discount);
-
-        remainingBalance = roundMoney(total - paidAmount);
-
-        if (remainingBalance < 0) {
-            remainingBalance = 0;
+        if (!Double.isFinite(subtotal) || subtotal < 0
+                || !Double.isFinite(paidAmount) || paidAmount < 0) {
+            setError("Invoice contains invalid monetary values.");
+            return;
         }
 
-        //update invoice status
+        discount = Math.min(Math.max(0, discount),
+                Math.max(0, subtotal - paidAmount));
+
+        discount = roundMoney(discount);
+        total = roundMoney(subtotal - discount);
+
+        if (paidAmount > total + 0.001) {
+            setError("Paid amount cannot exceed the invoice total.");
+            remainingBalance = 0;
+        } else {
+            remainingBalance = roundMoney(Math.max(0, total - paidAmount));
+        }
+
         if (paidAmount <= 0) {
             status = InvoiceStatus.UNPAID;
         } else if (remainingBalance <= 0) {
@@ -350,12 +364,6 @@ public class Invoice {
         validate();
     }
 
-    //round to two decimal places
-    private double roundMoney(double amount) {
-        return Math.round(amount * 100.0) / 100.0;
-    }
-
-    // Remove a payment if saving fails
     public synchronized boolean removePayment(String paymentId) {
 
         if (paymentId == null || paymentId.trim().isEmpty()) {
@@ -367,9 +375,7 @@ public class Invoice {
             Payment payment = payments.get(i);
 
             if (paymentId.equals(payment.getPaymentId())) {
-
                 payments.remove(i);
-
                 paidAmount = roundMoney(paidAmount - payment.getAmount());
 
                 if (paidAmount < 0) {
@@ -384,38 +390,12 @@ public class Invoice {
         return false;
     }
 
-   
-    // Load an existing payment without changing saved invoice totals
-    public synchronized void loadPayment(Payment payment) {
+    private void setError(String message) {
+        valid = false;
+        validationMessage = message;
+    }
 
-        if (payment == null) {
-            return;
-        }
-
-        if (payment.getPaymentId() == null
-                || payment.getPaymentId().trim().isEmpty()) {
-            return;
-        }
-
-        if (payment.getInvoiceId() == null
-                || !invoiceId.equals(payment.getInvoiceId())) {
-            return;
-        }
-
-        if (!Double.isFinite(payment.getAmount())
-                || payment.getAmount() <= 0) {
-            return;
-        }
-
-        for (Payment existing : payments) {
-
-            if (existing.getPaymentId() != null
-                    && existing.getPaymentId().equals(
-                            payment.getPaymentId())) {
-                return;
-            }
-        }
-
-        payments.add(payment);
-    } }
-
+    private double roundMoney(double amount) {
+        return Math.round(amount * 100.0) / 100.0;
+    }
+}
