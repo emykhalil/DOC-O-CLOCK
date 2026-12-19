@@ -218,7 +218,7 @@ public class Invoice {
             validationMessage = item.getValidationMessage();
             valid = false;
             return; }
-            
+
         double lineTotal = item.getLineTotal();
 
         if (!Double.isFinite(lineTotal) || lineTotal < 0) {
@@ -331,7 +331,6 @@ public class Invoice {
         discount = roundMoney(discount);
 
         total = roundMoney(subtotal - discount);
-    
 
         remainingBalance = roundMoney(total - paidAmount);
 
@@ -385,20 +384,34 @@ public class Invoice {
         return false;
     }
 
+   
     // Load an existing payment without changing saved invoice totals
     public synchronized void loadPayment(Payment payment) {
 
-        if (payment == null || !payment.isValid()) {
+        if (payment == null) {
             return;
         }
 
-        if (!invoiceId.equals(payment.getInvoiceId())) {
+        if (payment.getPaymentId() == null
+                || payment.getPaymentId().trim().isEmpty()) {
+            return;
+        }
+
+        if (payment.getInvoiceId() == null
+                || !invoiceId.equals(payment.getInvoiceId())) {
+            return;
+        }
+
+        if (!Double.isFinite(payment.getAmount())
+                || payment.getAmount() <= 0) {
             return;
         }
 
         for (Payment existing : payments) {
 
-            if (existing.getPaymentId().equals(payment.getPaymentId())) {
+            if (existing.getPaymentId() != null
+                    && existing.getPaymentId().equals(
+                            payment.getPaymentId())) {
                 return;
             }
         }
