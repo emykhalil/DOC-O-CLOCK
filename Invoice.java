@@ -331,6 +331,7 @@ public class Invoice {
         discount = roundMoney(discount);
 
         total = roundMoney(subtotal - discount);
+    
 
         remainingBalance = roundMoney(total - paidAmount);
 
@@ -355,3 +356,54 @@ public class Invoice {
         return Math.round(amount * 100.0) / 100.0;
     }
 }
+
+    // Remove a payment if saving fails
+    public synchronized boolean removePayment(String paymentId) {
+
+        if (paymentId == null || paymentId.trim().isEmpty()) {
+            return false;
+        }
+
+        for (int i = 0; i < payments.size(); i++) {
+
+            Payment payment = payments.get(i);
+
+            if (paymentId.equals(payment.getPaymentId())) {
+
+                payments.remove(i);
+
+                paidAmount = roundMoney(paidAmount - payment.getAmount());
+
+                if (paidAmount < 0) {
+                    paidAmount = 0;
+                }
+
+                recalculate();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Load an existing payment without changing saved invoice totals
+    public synchronized void loadPayment(Payment payment) {
+
+        if (payment == null || !payment.isValid()) {
+            return;
+        }
+
+        if (!invoiceId.equals(payment.getInvoiceId())) {
+            return;
+        }
+
+        for (Payment existing : payments) {
+
+            if (existing.getPaymentId().equals(payment.getPaymentId())) {
+                return;
+            }
+        }
+
+        payments.add(payment);
+    }
+
